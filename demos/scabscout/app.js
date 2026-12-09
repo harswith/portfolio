@@ -2,15 +2,13 @@
 (function () {
   'use strict';
 
-  // onnxruntime-web, pinned to an exact released version. The .wasm files load from the same folder.
+  // onnxruntime-web version the real app pins (named in the model details).
   const ORT_VERSION = '1.20.1';
-  const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
-  const ORT_URL = ORT_BASE + 'ort.wasm.min.js';
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  // The final model: Run D, YOLO11n-seg trained at 1024 px.
-  const MODEL_DIR = 'model_final/';
+  // Portfolio preview: Run B's settings, with a simulated engine in place of the ONNX model (see sim-engine.js).
+  const MODEL_DIR = 'model/';
   const now = () => performance.now();
 
   let cfg = null;
@@ -26,156 +24,31 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function showError(msg) { $('err').textContent = msg; console.error(msg); }
 
-  // ---------- engine: Web Worker first, main thread as a fallback ----------
-  function workerEngine() {
-    return new Promise((resolve, reject) => {
-      let w;
-      try { w = new Worker('worker.js'); } catch (e) { reject(e); return; }
-      let seq = 0;
-      const pending = new Map();
-      w.onmessage = (e) => {
-        const p = pending.get(e.data.id);
-        if (!p) return;
-        pending.delete(e.data.id);
-        if (e.data.ok) p.resolve(e.data.result); else p.reject(new Error(e.data.error));
-      };
-      w.onerror = (e) => {
-        const err = new Error('worker error: ' + (e.message || 'failed to start'));
-        pending.forEach((p) => p.reject(err));
-        pending.clear();
-        reject(err);
-      };
-      const call = (msg, transfer) => new Promise((res, rej) => {
-        const id = ++seq;
-        pending.set(id, { resolve: res, reject: rej });
-        w.postMessage(Object.assign({ id }, msg), transfer || []);
-      });
-      resolve({ kind: 'worker', terminate: () => w.terminate(), init: (m) => call(Object.assign({ type: 'init' }, m)), run: (m, t) => call(Object.assign({ type: 'run' }, m), t) });
-    });
-  }
-
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('could not load ' + src));
-      document.head.appendChild(s);
-    });
-  }
-
-  async function mainThreadEngine() {
-    if (!window.ort) await loadScript(ORT_URL);
-    if (!window.LeafEngine) await loadScript('engine.js');
-    return {
-      kind: 'main',
-      init: (m) => window.LeafEngine.init(m),
-      run: async (m) => { const r = await window.LeafEngine.run(m); delete r.transfer; return r; },
-    };
-  }
-
-  // ---------- model loading ----------
-  async function fetchModel(url, expectedBytes) {
-    const res = await fetch(url, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`model download failed (${res.status})`);
-    const total = Number(res.headers.get('content-length')) || expectedBytes || 0;
-    if (!res.body || !res.body.getReader) return await res.arrayBuffer();
-    const reader = res.body.getReader();
-    const chunks = [];
-    let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      got += value.length;
-      if (total) $('modelBar').style.width = Math.min(100, (got / total) * 100) + '%';
-    }
-    const buf = new Uint8Array(got);
-    let o = 0;
-    for (const c of chunks) { buf.set(c, o); o += c.length; }
-    return buf.buffer;
-  }
-
   async function loadModel() {
     const t0 = now();
     cfg = await (await fetch(MODEL_DIR + 'config.json', { cache: 'no-cache' })).json();
     $('modelName').textContent = cfg.model_name || 'Segmentation model';
     applyConfigToUi();
 
-    // ?model=name.onnx loads another file from model/ (used to compare FP16 against FP32)
-    const modelFile = (params.get('model') || cfg.model_file).replace(/[^\w.-]/g, '');
-    let model = await fetchModel(MODEL_DIR + modelFile, modelFile === cfg.model_file ? cfg.model_bytes : 0);
-    let bytes = model.byteLength;
-    let precision = modelFile === cfg.fallback_model_file ? cfg.fallback_precision : cfg.precision;
-    const tDownload = now() - t0;
+    const bytes = cfg.model_bytes;
+    $('modelBar').style.width = '100%';
     $('mSize').innerHTML = fmtMB(bytes);
     $('modelState').textContent = 'starting';
-
-    const wantThreads = params.has('threads') ? Math.max(1, parseInt(params.get('threads'), 10) || 1)
-      : (self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1);
-    const init = { config: cfg, ortUrl: ORT_URL, ortBase: ORT_BASE, threads: wantThreads, backend: 'wasm' };
-
     const t1 = now();
-    let info;
-    let fallbackNote = null;
-    // A start that hangs (seen with threaded WASM on some phones) must not leave the page stuck on "starting".
-    const withTimeout = (p, ms, what) => new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error(what + ' timed out')), ms);
-      p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
-    });
-    const inWorker = async (buf, threads) => {
-      engine = await workerEngine();
-      try {
-        return await withTimeout(engine.init(Object.assign({ model: buf.slice(0) }, init, { threads })), 45000, 'start-up');
-      } catch (err) {
-        engine.terminate();
-        throw err;
-      }
-    };
-    const start = async (buf) => {
-      try {
-        if (params.get('worker') === '0') throw new Error('worker disabled by ?worker=0');
-        try {
-          return await inWorker(buf, wantThreads);
-        } catch (err) {
-          if (wantThreads === 1) throw err;
-          const info1 = await inWorker(buf, 1); // fresh worker, single thread
-          info1.note = `${wantThreads}-thread start failed (${String(err.message).slice(0, 60)}); using 1 thread`;
-          return info1;
-        }
-      } catch (err) {
-        fallbackNote = `worker unavailable (${String(err.message).slice(0, 60)}); running on the main thread`;
-        engine = await mainThreadEngine();
-        return await engine.init(Object.assign({ model: buf }, init));
-      }
-    };
-    try {
-      info = await start(model);
-    } catch (err) {
-      // e.g. a device that cannot run the FP16 file: use the FP32 copy exported next to it.
-      if (!cfg.fallback_model_file || modelFile === cfg.fallback_model_file) throw err;
-      const why = String(err.message || err).slice(0, 80);
-      model = await fetchModel(MODEL_DIR + cfg.fallback_model_file, cfg.fallback_model_bytes);
-      bytes = model.byteLength;
-      precision = cfg.fallback_precision || precision;
-      $('mSize').innerHTML = fmtMB(bytes);
-      info = await start(model);
-      fallbackNote = `${modelFile} did not start (${why}); using ${cfg.fallback_model_file}`;
-    }
+    engine = { kind: 'simulated', init: (m) => window.SimEngine.init(m), run: (m) => window.SimEngine.run(m) };
+    const info = await engine.init({ config: cfg });
     const tInit = now() - t1;
-
-    modelInfo = { bytes, file: modelFile, precision, downloadMs: tDownload, initMs: tInit, createMs: info.createMs, warmupMs: info.warmupMs, backend: info.backend,
-      threads: info.threads, engine: engine.kind, outputs: info.outputs, inputName: info.inputName, note: info.note || fallbackNote };
-    $('mLoad').innerHTML = fmtMs(tDownload + tInit);
-    $('mBackend').innerHTML = `WASM<small> ×${info.threads}</small>`;
+    modelInfo = { bytes, file: cfg.model_file, precision: cfg.precision, downloadMs: 0, initMs: tInit, createMs: info.createMs, warmupMs: 0,
+      backend: info.backend, threads: 1, engine: engine.kind, outputs: info.outputs, inputName: info.inputName, note: 'simulated' };
+    $('mLoad').innerHTML = fmtMs(tInit);
+    $('mBackend').innerHTML = 'Preview<small> sim</small>';
     $('modelState').textContent = 'ready';
     $('modelState').classList.add('ready');
     $('modelProgress').classList.add('done');
-    const outs = info.outputs.map((o) => `${o.name} [${o.shape.join('×')}]`).join(', ');
     $('modelDetail').textContent =
-      `Download ${Math.round(tDownload)} ms, start-up ${Math.round(info.createMs)} ms, warm-up run ${Math.round(info.warmupMs)} ms. ` +
-      `${String(precision || '').toUpperCase()} ONNX, onnxruntime-web ${ORT_VERSION}, ${info.threads} thread${info.threads > 1 ? 's' : ''}${engine.kind === 'worker' ? ', in a background worker' : ''}. ` +
-      `Outputs: ${outs}.` + (modelInfo.note ? ` Note: ${modelInfo.note}.` : '');
+      'The real app downloads this ' + (bytes / 1e6).toFixed(1) + ' MB FP16 ONNX model and runs it with onnxruntime-web ' + ORT_VERSION +
+      ' (measured start-up about 1.1 s, 4 threads, on a laptop). Here, colour rules stand in for the model: on the 6 test leaves it reproduces ' +
+      'the real model\'s recorded spot counts, classes and timings, with approximate outlines and confidences; on your own photos everything is approximate.';
     setEnabled(true);
     return modelInfo;
   }
@@ -279,7 +152,7 @@
       const bitmap = await decodeImage(source);
       const src = makeSource(bitmap, opts);
       const tMain = now() - t0;
-      const res = await engine.run({ rgba: src.rgba.buffer, sw: src.sw, sh: src.sh, conf: opts.conf, iou: opts.iou }, [src.rgba.buffer]);
+      const res = await engine.run({ rgba: src.rgba.buffer, sw: src.sw, sh: src.sh, conf: opts.conf, iou: opts.iou, file: sample && sample.file }, [src.rgba.buffer]);
       res.timing.preMs = tMain + res.timing.tensorMs;
       last = { bitmap, crop: src.crop, res, sample, opts, original: dims(bitmap) };
       const td = now();
@@ -328,7 +201,9 @@
     $('runDetail').textContent =
       `Photo ${original.w}×${original.h} px` + (cropped ? `, centre-cropped to ${crop.w}×${crop.h}` : '') +
       (res.sw !== crop.w ? `, shrunk to ${res.sw}×${res.sh}` : '') +
-      `, letterboxed to ${cfg.imgsz}×${cfg.imgsz}. Total includes decoding and drawing (${Math.round(t.drawMs)} ms).`;
+      `, letterboxed to ${cfg.imgsz}×${cfg.imgsz}. Total includes decoding and drawing (${Math.round(t.drawMs)} ms).` +
+      (res.recorded ? ' Simulated: spot count, classes and inference time are the real model\'s recorded results for this leaf; outlines and confidences are approximate.'
+        : ' Simulated: colour rules stand in for the model on this photo, so results are approximate.');
 
     $('detBox').hidden = n === 0;
     $('detSummary').textContent = `Spots found (${n})`;

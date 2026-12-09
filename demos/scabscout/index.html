@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Leaf Check">
-  <title>Leaf Check</title>
+  <title>ScabScout · Leaf Check preview</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23166534'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -55,6 +55,7 @@
               <div><dt>Load time</dt><dd id="mLoad">–</dd></div>
               <div><dt>Runs on</dt><dd id="mBackend">–</dd></div>
             </dl>
+            <p class="fine sim-note"><b>Preview mode:</b> a simulation stands in for the AI model on this page.</p>
             <p class="fine" id="modelDetail"></p>
           </section>
 
@@ -127,7 +128,7 @@
         <div class="home-indicator" aria-hidden="true"></div>
       </div>
     </div>
-    <p class="stage-caption">Live demo: the trained model running inside a phone’s browser. No server, no upload. <a href="/#projects-section">Back to harswith.com</a></p>
+    <p class="stage-caption">Interactive preview of the ScabScout phone app. The trained model is replaced by a simulation here; the real app runs it in the phone’s browser. <a href="/#projects-section">Back to harswith.com</a></p>
   </div>
   <script>
     // Size the phone frame to fit a laptop or projector screen.
@@ -141,6 +142,7 @@
       window.addEventListener('resize', fit);
     })();
   </script>
+  <script src="sim-engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

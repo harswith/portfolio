@@ -1,0 +1,67 @@
+{
+ "healthy_1.jpg": {
+  "count": 0,
+  "classes": [],
+  "timing": {
+   "tensorMs": 14.6,
+   "inferMs": 122.2,
+   "postMs": 0.8
+  }
+ },
+ "scab_1.jpg": {
+  "count": 11,
+  "classes": [
+   0
+  ],
+  "timing": {
+   "tensorMs": 5.8,
+   "inferMs": 111.4,
+   "postMs": 0.4
+  }
+ },
+ "black_rot_1.jpg": {
+  "count": 9,
+  "classes": [
+   1
+  ],
+  "timing": {
+   "tensorMs": 5.4,
+   "inferMs": 115.7,
+   "postMs": 0.6
+  }
+ },
+ "rust_1.jpg": {
+  "count": 15,
+  "classes": [
+   2
+  ],
+  "timing": {
+   "tensorMs": 6.0,
+   "inferMs": 103.6,
+   "postMs": 0.4
+  }
+ },
+ "scab_2.jpg": {
+  "count": 6,
+  "classes": [
+   0
+  ],
+  "timing": {
+   "tensorMs": 5.4,
+   "inferMs": 101.1,
+   "postMs": 0.3
+  }
+ },
+ "black_rot_2.jpg": {
+  "count": 5,
+  "classes": [
+   1
+  ],
+  "timing": {
+   "tensorMs": 5.6,
+   "inferMs": 100.8,
+   "postMs": 0.3
+  }
+ },
+ "_source": "parity/parity_results.json in the ScabScout repo: real app output for Run B (YOLO11n-seg, imgsz 640) in headless Chrome, 2026-11-15"
+}
