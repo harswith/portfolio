@@ -16,16 +16,29 @@
     themeSwitch.setAttribute('aria-checked', light);
     $('#themeLabel').textContent = light ? 'Dark mode' : 'Light mode';
     themeHint.textContent = light ? 'Back to the dark side? Flip it again.' : 'Prefer softer colors? Flip this switch for light mode.';
-    $('meta[name="theme-color"]').content = light ? '#f6f8fc' : '#0a0a0c';
+    $('meta[name="theme-color"]').content = light ? '#f6f8fc' : '#121318';
   };
-  themeSwitch.addEventListener('click', () => {
-    root.classList.add('theming');
+  const applyTheme = () => {
     if (root.dataset.theme === 'light') delete root.dataset.theme;
     else root.dataset.theme = 'light';
     try { localStorage.setItem('theme', root.dataset.theme || 'dark'); } catch (e) {}
     syncTheme();
+  };
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  themeSwitch.addEventListener('click', () => {
     themeHint.classList.remove('show');
-    setTimeout(() => root.classList.remove('theming'), 600);
+    // One GPU-composited snapshot swap instead of transitioning every element on the page.
+    if (!document.startViewTransition || reduceMotion.matches) { applyTheme(); return; }
+    const r = themeSwitch.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(applyTheme);
+    vt.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 550, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(() => {});
   });
   syncTheme();
   // Show the hint briefly to first-time visitors
@@ -124,54 +137,4 @@
       glow.style.top = e.clientY + 'px';
     }, { passive: true });
   }
-
-
-  // Spotify now playing (served by /api/now-playing on Vercel)
-  const card = $('#spotifyCard');
-  let track = null;
-  let fetchedAt = 0;
-
-  const fmtAgo = iso => {
-    const mins = Math.round((Date.now() - new Date(iso)) / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
-    return `${Math.round(mins / 1440)}d ago`;
-  };
-
-  const render = () => {
-    if (!track) return;
-    const playing = track.isPlaying;
-    card.classList.remove('placeholder');
-    $('#spArt').hidden = false;
-    $('#spArt').src = track.albumImageUrl;
-    $('#spTitle').textContent = track.title;
-    $('#spTitle').href = track.songUrl;
-    $('#spArtist').textContent = track.artist;
-    $('#spStatusText').textContent = playing ? 'Now playing' : (track.playedAt ? `Last played · ${fmtAgo(track.playedAt)}` : 'Last played');
-    $('#spStatus').classList.toggle('idle', !playing);
-    card.classList.toggle('paused', !playing);
-    $('.sp-progress', card).style.display = playing && track.duration ? '' : 'none';
-    tick();
-  };
-
-  const tick = () => {
-    if (!track || !track.isPlaying || !track.duration) return;
-    const progress = Math.min(track.progress + (Date.now() - fetchedAt), track.duration);
-    $('#spBar').style.width = (progress / track.duration) * 100 + '%';
-  };
-
-  const load = async () => {
-    try {
-      const r = await fetch('/api/now-playing', { cache: 'no-store' });
-      if (!r.ok) return;
-      const data = await r.json();
-      if (!data || !data.title) return;
-      track = data;
-      fetchedAt = Date.now();
-      render();
-    } catch (_) { /* widget stays hidden when the API isn't available */ }
-  };
-  load();
-  setInterval(load, 30000);
-  setInterval(tick, 1000);
 })();
