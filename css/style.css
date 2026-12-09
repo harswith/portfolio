@@ -137,6 +137,7 @@ img { max-width: 100%; display: block; }
 .hero h1 span { color: var(--red); text-shadow: 0 0 30px var(--red-glow); }
 .hero h2 { color: var(--text-2); font-size: 26px; font-weight: 400; margin-bottom: 30px; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero h1 + .actions { margin-top: 30px; }
 
 .slide-visual { display: grid; place-items: center; }
 .slide.active .slide-visual { animation: zoomIn 1.2s var(--ease) both; }
