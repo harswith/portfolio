@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Town Square · Web Preview</title>
+  <meta name="description" content="A browser preview of Town Square, an FBLA Coding & Programming app for discovering local small businesses.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B2D5B'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23F2AA4C'%3E%E2%98%85%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="preview-bar">
+    <span><strong>Web preview</strong> of a Python/Tkinter desktop app. Your changes are saved in this browser only.</span>
+    <span class="preview-links">
+      <button type="button" id="resetData" class="link-btn">Reset demo data</button>
+      <a href="https://github.com/harswith/TownSquare" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="/#projects-section">Back to harswith.com</a>
+    </span>
+  </div>
+
+  <div class="app">
+    <nav class="sidebar" aria-label="Main">
+      <div class="brand">
+        <div class="brand-title">Town Square</div>
+        <div class="brand-sub">Byte‑Sized Business Boost</div>
+      </div>
+      <button class="nav-btn active" data-screen="directory">📚  Directory</button>
+      <button class="nav-btn" data-screen="favorites">⭐  Favorites</button>
+      <button class="nav-btn" data-screen="recommendations">💡  Recommendations</button>
+      <button class="nav-btn" data-screen="reports">📊  Reports</button>
+      <hr>
+      <button class="nav-btn" data-screen="help">❓  Help &amp; Instructions</button>
+      <div class="sidebar-foot">Designed for FBLA<br>2025–2026</div>
+    </nav>
+
+    <main class="content">
+      <!-- Directory and Favorites share one template -->
+      <section class="screen" id="screen-directory" data-favorites="0"></section>
+      <section class="screen" id="screen-favorites" data-favorites="1" hidden></section>
+
+      <section class="screen" id="screen-recommendations" hidden>
+        <header class="screen-head">
+          <h1>Smart Recommendations</h1>
+          <p>Town Square suggests businesses by looking at your favorites, preferred category, and high community ratings.</p>
+        </header>
+        <div class="controls">
+          <label>Preferred category:
+            <select id="recCategory">
+              <option>All</option><option>Food</option><option>Retail</option><option>Services</option>
+            </select>
+          </label>
+          <button class="btn" id="recShow">Show Suggestions</button>
+        </div>
+        <p class="explain">How it works:<br>
+          1. Businesses you have marked as favorites appear first.<br>
+          2. Within your selected category, places with higher ratings are ranked above others.<br>
+          3. If there are not many matches, Town Square falls back to the highest‑rated options overall.</p>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Business</th><th class="c">Category</th><th class="c">Rating</th><th>Special Deal</th><th class="c">★</th></tr></thead>
+            <tbody id="recBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-reports" hidden>
+        <header class="screen-head">
+          <h1>Community Snapshot &amp; Reports</h1>
+          <p>Quickly see how many local businesses are listed, how well they are rated, and which ones stand out.</p>
+        </header>
+        <div class="report-grid">
+          <div class="card pad">
+            <h2>Key Numbers</h2>
+            <p id="repTotal"></p>
+            <p id="repAvg"></p>
+            <p id="repFav"></p>
+          </div>
+          <div class="card pad">
+            <h2>Top 3 Highest‑Rated Businesses</h2>
+            <table>
+              <thead><tr><th class="c">#</th><th>Business</th><th class="c">Category</th><th class="c">Average Rating</th></tr></thead>
+              <tbody id="repTop"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-help" hidden>
+        <header class="screen-head">
+          <h1>Help &amp; Instructions</h1>
+          <p>A quick tour of how to use Town Square during judging or in real life.</p>
+        </header>
+        <div class="card pad help">
+          <h2>Overview</h2>
+          <p>Town Square is a small‑business discovery tool built specifically for the FBLA Coding &amp; Programming topic “Byte‑Sized Business Boost”.</p>
+          <h2>Navigation</h2>
+          <ul>
+            <li><b>Directory</b> – Browse all local businesses, see their deals, and read ratings.</li>
+            <li><b>Favorites</b> – Quickly jump to businesses you have marked with a star.</li>
+            <li><b>Recommendations</b> – See smart suggestions based on favorites, category, and ratings.</li>
+            <li><b>Reports</b> – View summary statistics and the top three highest‑rated businesses.</li>
+            <li><b>Help</b> – The screen you are reading now.</li>
+          </ul>
+          <h2>Adding Reviews &amp; Ratings</h2>
+          <ol>
+            <li>Go to the Directory screen.</li>
+            <li>Click a business in the list on the left.</li>
+            <li>Enter a rating from 1 to 5 and type a short review.</li>
+            <li>Click “New Challenge” and answer the simple math question.</li>
+            <li>Click “Submit Review”. If any input is invalid, a friendly error message will explain what to fix.</li>
+          </ol>
+          <h2>Favorites &amp; Deals</h2>
+          <ul>
+            <li>Use the gold “Mark as Favorite” button to bookmark a business.</li>
+            <li>The Directory and Recommendations screens show a star icon next to favorites.</li>
+            <li>Each business includes a clearly displayed special deal or coupon.</li>
+          </ul>
+          <h2>Accessibility</h2>
+          <ul>
+            <li>Large, high‑contrast fonts make text readable from a distance during judging.</li>
+            <li>Clear button labels explain exactly what each action does.</li>
+            <li>The layout avoids clutter so users can focus on a single panel at a time.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="directoryTemplate">
+    <header class="screen-head">
+      <h1 data-ref="title"></h1>
+      <p data-ref="subtitle"></p>
+    </header>
+    <div class="controls">
+      <label>Category:
+        <select data-ref="category">
+          <option>All</option><option>Food</option><option>Retail</option><option>Services</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" data-ref="sort"> Sort by rating (high to low)</label>
+      <button class="btn" data-ref="apply">Apply Filters</button>
+      <button class="btn" data-ref="add">Add New Business</button>
+    </div>
+    <div class="split">
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th>Business</th><th class="c">Category</th><th class="c">Rating</th><th>Special Deal</th><th class="c">★</th></tr></thead>
+          <tbody data-ref="body"></tbody>
+        </table>
+      </div>
+      <div class="card pad detail">
+        <h2 data-ref="dTitle" class="accent">Select a business to see details</h2>
+        <p data-ref="dInfo" class="pre"></p>
+        <button class="btn gold" data-ref="fav">Mark as Favorite</button>
+        <h3>Share your experience (review &amp; rating):</h3>
+        <label class="row">Rating (1–5): <input type="text" inputmode="numeric" data-ref="rating" size="4"></label>
+        <textarea data-ref="review" rows="4" aria-label="Review text"></textarea>
+        <p class="small">Human check: click 'New Challenge' before submitting.</p>
+        <p data-ref="question" class="question"></p>
+        <label class="row">Your answer: <input type="text" inputmode="numeric" data-ref="answer" size="6"></label>
+        <div class="row-btns">
+          <button class="btn ghost" data-ref="challenge">New Challenge</button>
+          <button class="btn" data-ref="submit">Submit Review</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <dialog id="addDialog">
+    <form method="dialog" id="addForm">
+      <h2>Add a New Local Business</h2>
+      <p class="muted">Use this form to list a new small business in Town Square.<br>To keep entries trustworthy, a quick two‑step human check is required.</p>
+      <label class="grid-row">Business name: <input type="text" id="addName"></label>
+      <label class="grid-row">Category:
+        <select id="addCategory"><option>Food</option><option>Retail</option><option>Services</option></select>
+      </label>
+      <label class="grid-row">Special deal or coupon: <textarea id="addDeal" rows="3"></textarea></label>
+      <hr>
+      <h3>Two‑step human verification</h3>
+      <p class="muted">To prevent automated bots from listing fake businesses, please solve both quick math questions below before submitting.</p>
+      <p id="q1" class="question"></p>
+      <label class="grid-row">Your answer (step 1): <input type="text" inputmode="numeric" id="a1" size="6"></label>
+      <p id="q2" class="question"></p>
+      <label class="grid-row">Your answer (step 2): <input type="text" inputmode="numeric" id="a2" size="6"></label>
+      <div class="row-btns end">
+        <button type="button" class="btn ghost" id="addNewQ">New Questions</button>
+        <button type="button" class="btn" id="addSave">Save Business</button>
+        <button type="button" class="btn ghost" id="addCancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="msgDialog" class="msg">
+    <form method="dialog">
+      <h2 id="msgTitle"></h2>
+      <p id="msgText" class="pre"></p>
+      <div class="row-btns end"><button class="btn" value="ok">OK</button></div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
